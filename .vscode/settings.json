@@ -1,0 +1,14 @@
+{
+  "files.associations": {
+    "*.h": "c",
+    "*.c": "c"
+  },
+  "C_Cpp.default.configurationProvider": "ms-vscode.cpptools",
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "files.eol": "\r\n",
+  "search.exclude": {
+    "**/MDK-ARM/obj": true,
+    "**/MDK-ARM/list": true
+  }
+}
