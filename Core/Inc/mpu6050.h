@@ -66,7 +66,6 @@
 
 #define MPU_RAW_LEN 14 /* 0x3B~0x48 一次读完的字节数 */
 
-/* !!! 改量程时，下面两个换算系数必须同步修改 !!! */
 #define MPU_ACCEL_LSB_G 16384.0f /* 对应 MPU_ACCEL_FS_2G，单位 LSB/g */
 #define MPU_GYRO_LSB_DPS 131.0f /* 对应 MPU_GYRO_FS_250，单位 LSB/(°/s) */
 
@@ -78,7 +77,7 @@
 #define COMP_ALPHA 0.85f /* 陀螺权重，x%信任陀螺*/
 /* ==================== 类型定义 ==================== */
 
-//六轴原始值：直接对应寄存器内容，有正负，故用 int16_t
+//六轴原始值：直接对应寄存器内容，有正负，用 int16_t
 typedef struct {
     int16_t AccX, AccY, AccZ;
     int16_t GyroX, GyroY, GyroZ;

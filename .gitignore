@@ -1,0 +1,14 @@
+# Keil MDK 编译中间文件
+*.o
+*.crf
+*.d
+*.axf
+*.hex
+*.map
+*.htm
+*.lst
+*.lnp
+*.dep
+
+# 备份文件
+*.bak*

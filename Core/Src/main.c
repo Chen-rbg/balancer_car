@@ -26,6 +26,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "mpu6050.h"
+#include "encoder.h"
+#include "bsp_i2c_oled.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -60,6 +63,9 @@ void SystemClock_Config(void);
 MPU_Raw_t g_mpu_raw; // 六轴原始值
 MPU_Phys_t g_mpu_phys; // 换算后的物理量（g / °/s）
 uint32_t mpu_tick = 0; // 姿态更新节拍
+uint32_t enc_tick = 0; // 编码器打印节拍
+uint32_t oled_tick = 0; // OLED 刷新节拍
+uint8_t oled_line = 1; // OLED 当前刷新行：1~3 轮换
 /* USER CODE END 0 */
 
 /**
@@ -109,6 +115,16 @@ int main(void)
     Error_Handler();
   }
   mpu_tick = HAL_GetTick();
+
+  // 【第一步·编码器】启动左右编码器计数
+  Encoder_Init();
+  enc_tick = HAL_GetTick();
+  printf("Encoder test start. Turn wheels, watch L/R delta.\r\n");
+
+  // 【OLED】初始化显示屏（与 MPU6050 共用 I2C1：OLED 0x3C / MPU 0x68，不冲突）
+  OLED_Init();
+  OLED_ShowString_Fast_F8X16(0, 2, "BALANCE CAR");
+  oled_tick = HAL_GetTick();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -127,8 +143,43 @@ int main(void)
         MPU_ToPhys(&g_mpu_raw, &g_mpu_phys);
         MPU_UpdateAngle(&g_mpu_phys, 0.005f);
       }
+
+      // 【第一步·编码器】同一 5ms 节拍读左右编码器
+      Encoder_Update(&g_enc_left, &htim1, ENC_LEFT_DIR, 0.005f);
+      Encoder_Update(&g_enc_right, &htim2, ENC_RIGHT_DIR, 0.005f);
+    }
+
+    // 【第一步·编码器】每 200ms 打印一次：转轮子看 delta 正负、total 累加
+    if (HAL_GetTick() - enc_tick >= 200)
+    {
+      enc_tick = HAL_GetTick();
+      printf("L:%+5d/%+8ld  R:%+5d/%+8ld\r\n",
+             g_enc_left.delta, (long)g_enc_left.total,
+             g_enc_right.delta, (long)g_enc_right.total);
+    }
+
+    // 【OLED】每 50ms 只刷一行（1~3 行轮换），单行 2 次 I2C 传输，不长时间阻塞主循环
+    if (HAL_GetTick() - oled_tick >= 50)
+    {
+      char line[17];
+      oled_tick = HAL_GetTick();
+      switch (oled_line)
+      {
+        case 1:
+          snprintf(line, sizeof(line), "PITCH:%+4d", (int)MPU_GetFusedPitch());
+          break;
+        case 2:
+          snprintf(line, sizeof(line), "L:%+6d   ", g_enc_left.delta);
+          break;
+        default:
+          snprintf(line, sizeof(line), "R:%+6d   ", g_enc_right.delta);
+          break;
+      }
+      OLED_ShowString_Fast_F8X16(oled_line, 0, line);
+      oled_line = (oled_line >= 3) ? 1 : (uint8_t)(oled_line + 1);
     }
     /* USER CODE END 3 */
+  }
 }
 
 /**
