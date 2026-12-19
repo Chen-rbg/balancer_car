@@ -29,6 +29,8 @@
 #include "encoder.h"
 #include "bsp_i2c_oled.h"
 #include <stdio.h>
+#include "motor.h"
+#include "pid.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
